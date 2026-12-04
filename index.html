@@ -18,7 +18,7 @@
   body{min-width:360px;margin:0;background:var(--bg);color:var(--text);
     font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
   header{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-    padding:16px 22px 54px;
+    padding:16px 22px 55px;
     background:radial-gradient(900px 140px at 15% 0%,rgba(90,169,255,.10),transparent 70%),linear-gradient(180deg,#0d1620,#0a1119)}
   .brand{display:flex;align-items:center;gap:12px;min-width:0}
   .appmark{display:flex;align-items:center;gap:9px;flex:none}
@@ -281,7 +281,7 @@
   .alert-list a{color:var(--info)}
   /* header: phone-style header on phones and small tablets */
   @media (max-width:720px){
-    header{padding:18px 18px 50px;gap:10px;flex-wrap:nowrap;align-items:center}
+    header{padding:18px 18px 55px;gap:10px;flex-wrap:nowrap;align-items:center}
     .brand{flex:1;min-width:0}
     header h1{font-size:clamp(14px,4.2vw,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     header h1 .swap{margin:0 2px}
@@ -906,7 +906,6 @@
     item.classList.toggle('route-open', on);
     routeOpen[body.id] = on ? item.dataset.key : null;
     if (on) loadRoute(body.id, item.dataset.key);
-    if (on) setTimeout(() => item.querySelector('.route-btn').scrollIntoView({ behavior: 'smooth', block: 'start' }), 380);
   }
 
   function closeAll(body){
@@ -936,7 +935,6 @@
       it.classList.toggle('open', on);
       if (on) target = it;
     });
-    if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 380);
   }
 
   ['out-body', 'back-body'].forEach(id => {
