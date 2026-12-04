@@ -25,6 +25,15 @@
   .wordmark{display:inline-block;font-size:25px;font-weight:800;letter-spacing:-.4px;color:#f2f5f8;line-height:1;white-space:nowrap}
   .wordmark .wm-accent{color:var(--yellow);background:linear-gradient(180deg,#ffd75a,#ffb21f);
     -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .welcome{grid-column:1/-1;max-width:560px;margin:24px auto;padding:26px 24px;border-radius:14px;text-align:center;
+    background:var(--panel);border:1px solid var(--line)}
+  .welcome h2{margin:0 0 10px;font-size:21px}
+  .welcome .wm-accent{color:var(--yellow)}
+  .welcome p{margin:8px 0;color:var(--muted)}
+  .welcome button{margin-top:14px;padding:10px 18px;font-size:15px;font-weight:600;color:#0f1720;background:var(--yellow);border-color:var(--yellow)}
+  .welcome button:hover{filter:brightness(1.07)}
+  body.no-route .alerts,body.no-route main .panel,body.no-route footer{display:none}
+  body.no-route .status-line,body.no-route #swapBtn,body.no-route #refreshBtn{visibility:hidden}
   h1.appmark{margin:0;padding:0;font-size:inherit;font-weight:inherit;line-height:1;letter-spacing:normal;overflow:visible}
   .swap-btn{flex:none;color:var(--yellow);font-weight:700}
   .hdr-right button{width:38px;padding-left:0;padding-right:0;text-align:center}
@@ -389,6 +398,12 @@
 </header>
 
 <main>
+  <section class="welcome" id="welcome" hidden>
+    <h2>Welcome to Commute<span class="wm-accent">Track</span></h2>
+    <p>Live departures, delays, platforms and disruption notices for the journey you make every day, in both directions.</p>
+    <p>To get started, choose the two stations you travel between.</p>
+    <button id="welcomeBtn" type="button">Choose stations</button>
+  </section>
   <section class="alerts" id="alerts"></section>
   <section class="panel" id="p-out">
     <h2><span id="out-title">Abergavenny <span class="arrow">→</span> Cardiff Central</span></h2>
@@ -432,7 +447,7 @@
   <input id="s-refresh" type="number" min="10" max="600" step="5" placeholder="30">
   <label for="s-train">Train animation</label>
   <select id="s-train">
-    <option value="auto">Follow device setting (hidden if Reduce Motion is on)</option>
+    <option value="auto">Device</option>
     <option value="always">Always show</option>
     <option value="off">Off</option>
   </select>
@@ -445,10 +460,10 @@
 
 <script>
 (() => {
-  // The two stations (codes are National Rail CRS codes). AGV = "from", CDF = "to"; changeable in Settings.
-  let AGV = 'AGV', CDF = 'CDF', NAME_FROM = 'Abergavenny', NAME_TO = 'Cardiff Central';
+  // The two stations (National Rail CRS codes). AGV = "from", CDF = "to" (variable names only); set in Settings.
+  let AGV = '', CDF = '', NAME_FROM = '', NAME_TO = '';
   const DEFAULTS = { base: 'https://huxley2.azurewebsites.net', token: '', rows: 6, refreshSecs: 30,
-                     trainMode: 'auto', fromCrs: 'AGV', fromName: 'Abergavenny', toCrs: 'CDF', toName: 'Cardiff Central' };
+                     trainMode: 'auto', fromCrs: '', fromName: '', toCrs: '', toName: '' };   // start blank: you choose your stations
   const FALLBACK_BASES = ['https://huxley2.azurewebsites.net', 'https://mobicianrail.azurewebsites.net'];
   const refreshSecs = () => Math.max(10, Math.min(600, Number(settings.refreshSecs) || DEFAULTS.refreshSecs));
 
@@ -1103,7 +1118,16 @@
 
   applyTrainMode();
 
+  const hasRoute = () => !!(AGV && CDF);
+  function showRouteState(){
+    document.body.classList.toggle('no-route', !hasRoute());
+    $('welcome').hidden = hasRoute();
+  }
+  $('welcomeBtn').onclick = () => $('settingsBtn').click();
+  showRouteState();
+
   async function refresh(){
+    if (!hasRoute()) { showRouteState(); return; }   // nothing to show until stations are chosen
     if (busy) return; busy = true;
     runTrain();
     dotState = 'loading'; $('dot').className = 'spin loading';
@@ -1158,18 +1182,18 @@
     $('s-base').value = settings.base; $('s-token').value = settings.token; $('s-rows').value = settings.rows;
     $('s-refresh').value = refreshSecs();
     $('s-train').value = settings.trainMode || 'auto';
-    $('s-from').value = stationLabel(NAME_FROM, AGV); $('s-to').value = stationLabel(NAME_TO, CDF);
+    $('s-from').value = AGV ? stationLabel(NAME_FROM, AGV) : ''; $('s-to').value = CDF ? stationLabel(NAME_TO, CDF) : '';
     $('s-stn-hint').className = 's-hint'; $('s-stn-hint').textContent = 'Start typing a station name and pick it from the list (or type its 3-letter code).';
     loadStationList();
     dlg.showModal();
   };
   $('s-cancel').onclick = () => dlg.close();
-  $('s-reset').onclick = () => { $('s-base').value = DEFAULTS.base; $('s-token').value = ''; $('s-rows').value = DEFAULTS.rows; $('s-refresh').value = DEFAULTS.refreshSecs; $('s-train').value = DEFAULTS.trainMode;
-    $('s-from').value = stationLabel(DEFAULTS.fromName, DEFAULTS.fromCrs); $('s-to').value = stationLabel(DEFAULTS.toName, DEFAULTS.toCrs); };
+  $('s-reset').onclick = () => { $('s-base').value = DEFAULTS.base; $('s-token').value = ''; $('s-rows').value = DEFAULTS.rows; $('s-refresh').value = DEFAULTS.refreshSecs; $('s-train').value = DEFAULTS.trainMode; };
   $('s-save').onclick = () => {
     const from = parseStation($('s-from').value), to = parseStation($('s-to').value);
     const hint = $('s-stn-hint');
-    if (!from || !to) { hint.className = 's-hint err'; hint.textContent = `Couldn't recognise the ${!from ? '"From"' : '"To"'} station — pick it from the list or type its 3-letter code.`; return; }
+    const which = !from ? '"From"' : '"To"', blank = !(!from ? $('s-from') : $('s-to')).value.trim();
+    if (!from || !to) { hint.className = 's-hint err'; hint.textContent = blank ? `Choose a ${which} station — start typing a name and pick it from the list.` : `Couldn't recognise the ${which} station — pick it from the list or type its 3-letter code.`; return; }
     if (from.crs === to.crs) { hint.className = 's-hint err'; hint.textContent = 'The two stations need to be different.'; return; }
     const changed = from.crs !== AGV || to.crs !== CDF;
     settings = { fromCrs: from.crs, fromName: from.name, toCrs: to.crs, toName: to.name, base: $('s-base').value.trim() || DEFAULTS.base, token: $('s-token').value.trim(),
@@ -1178,7 +1202,7 @@
                  trainMode: $('s-train').value };
     applyTrainMode();
     saveSettings(settings); dlg.close();
-    applyStations(changed); startTimer(); refresh();
+    applyStations(changed); showRouteState(); startTimer(); refresh();
   };
 
   // ---- station list for the pickers (National Rail CRS list via the relay; cached) ----
