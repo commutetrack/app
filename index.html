@@ -281,7 +281,7 @@
   .alert-list a{color:var(--info)}
   /* header: phone-style header on phones and small tablets */
   @media (max-width:720px){
-    header{padding:14px 14px 50px;gap:10px;flex-wrap:nowrap;align-items:center}
+    header{padding:18px 14px 50px;gap:10px;flex-wrap:nowrap;align-items:center}
     .brand{flex:1;min-width:0}
     header h1{font-size:clamp(14px,4.2vw,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     header h1 .swap{margin:0 2px}
@@ -426,7 +426,7 @@
 </footer>
 
 <dialog id="settings">
-  <h3 style="margin-top:0">Settings</h3>
+  <h3 style="margin-top:0;outline:none" tabindex="-1" autofocus id="s-title">Settings</h3>
   <p>Choose the two stations you travel between. The app works out of the box using the public Huxley2 relay. If that ever stops working, you can point it at
      another Huxley2 server, or add your own free National Rail (Darwin) access token.</p>
   <div class="stn-row">
@@ -1186,6 +1186,9 @@
     $('s-stn-hint').className = 's-hint'; $('s-stn-hint').textContent = 'Start typing a station name and pick it from the list (or type its 3-letter code).';
     loadStationList();
     dlg.showModal();
+    // don't jump into the first text box (on phones that pops the keyboard up): focus the heading instead
+    const ae = document.activeElement;
+    if (ae && ae.tagName === 'INPUT') { ae.blur(); $('s-title').focus({ preventScroll: true }); }
   };
   $('s-cancel').onclick = () => dlg.close();
   $('s-reset').onclick = () => { $('s-base').value = DEFAULTS.base; $('s-token').value = ''; $('s-rows').value = DEFAULTS.rows; $('s-refresh').value = DEFAULTS.refreshSecs; $('s-train').value = DEFAULTS.trainMode; };
