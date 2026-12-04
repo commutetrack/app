@@ -18,7 +18,7 @@
   body{min-width:360px;margin:0;background:var(--bg);color:var(--text);
     font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
   header{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-    padding:16px 22px 50px;
+    padding:16px 22px 54px;
     background:radial-gradient(900px 140px at 15% 0%,rgba(90,169,255,.10),transparent 70%),linear-gradient(180deg,#0d1620,#0a1119)}
   .brand{display:flex;align-items:center;gap:12px;min-width:0}
   .appmark{display:flex;align-items:center;gap:9px;flex:none}
@@ -56,13 +56,14 @@
     background:
       linear-gradient(#4a6078,#4a6078) 0 0/100% 2px no-repeat,
       repeating-linear-gradient(90deg,#22303f 0 4px,transparent 4px 16px) 0 2px/100% 6px no-repeat}
-  .lane{position:absolute;inset:0;overflow:hidden;z-index:5;pointer-events:none}
+  .lane{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;z-index:5;pointer-events:none}
+  body.train-off .train{display:none}
   .train{position:absolute;left:0;bottom:3px;transform:translateX(-2000px);padding:4px 150px 10px 0;opacity:0}
-  .train svg{display:block;height:28px;width:auto}
+  .train svg{display:block;height:28px;width:218px}
   .train .beam{position:absolute;right:0;bottom:15px;width:150px;height:20px;margin-right:6px;
     background:linear-gradient(90deg,rgba(255,240,190,.38),rgba(255,240,190,0));
-    clip-path:polygon(0 72%,100% 0,100% 100%,0 92%)}
-  @media (prefers-reduced-motion:reduce){.train{display:none}header h1 .swap,header h1 .stn{transition:none;animation:none}}
+    -webkit-clip-path:polygon(0 72%,100% 0,100% 100%,0 92%);clip-path:polygon(0 72%,100% 0,100% 100%,0 92%)}
+  @media (prefers-reduced-motion:reduce){body:not(.train-always) .train{display:none}header h1 .swap,header h1 .stn{transition:none;animation:none}}
   .hdr-right{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
   button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;
     padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
@@ -271,7 +272,7 @@
   .alert-list a{color:var(--info)}
   /* header: phone-style header on phones and small tablets */
   @media (max-width:720px){
-    header{padding:14px 14px 46px;gap:10px;flex-wrap:nowrap;align-items:center}
+    header{padding:14px 14px 50px;gap:10px;flex-wrap:nowrap;align-items:center}
     .brand{flex:1;min-width:0}
     header h1{font-size:clamp(14px,4.2vw,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     header h1 .swap{margin:0 2px}
@@ -310,6 +311,7 @@
   /* 16px or larger stops iPhone Safari zooming in when a box is tapped (and staying zoomed afterwards) */
   dialog input,dialog select,dialog textarea{font-size:16px !important}
   dialog label{display:block;margin:12px 0 4px;color:var(--muted);font-size:13px}
+  dialog select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
   dialog input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);
     background:var(--bg);color:var(--text);font:inherit}
   dialog p{color:var(--muted);font-size:13px}
@@ -428,6 +430,12 @@
   <input id="s-rows" type="number" min="2" max="15" placeholder="6">
   <label for="s-refresh">Automatic refresh (seconds)</label>
   <input id="s-refresh" type="number" min="10" max="600" step="5" placeholder="30">
+  <label for="s-train">Train animation</label>
+  <select id="s-train">
+    <option value="auto">Follow device setting (hidden if Reduce Motion is on)</option>
+    <option value="always">Always show</option>
+    <option value="off">Off</option>
+  </select>
   <div class="dlg-btns">
     <button id="s-reset">Reset</button>
     <button id="s-cancel">Cancel</button>
@@ -440,7 +448,7 @@
   // The two stations (codes are National Rail CRS codes). AGV = "from", CDF = "to"; changeable in Settings.
   let AGV = 'AGV', CDF = 'CDF', NAME_FROM = 'Abergavenny', NAME_TO = 'Cardiff Central';
   const DEFAULTS = { base: 'https://huxley2.azurewebsites.net', token: '', rows: 6, refreshSecs: 30,
-                     fromCrs: 'AGV', fromName: 'Abergavenny', toCrs: 'CDF', toName: 'Cardiff Central' };
+                     trainMode: 'auto', fromCrs: 'AGV', fromName: 'Abergavenny', toCrs: 'CDF', toName: 'Cardiff Central' };
   const FALLBACK_BASES = ['https://huxley2.azurewebsites.net', 'https://mobicianrail.azurewebsites.net'];
   const refreshSecs = () => Math.max(10, Math.min(600, Number(settings.refreshSecs) || DEFAULTS.refreshSecs));
 
@@ -1064,9 +1072,16 @@
   // which sits just before the "Updated" time (on a phone, at the end of the title row).
   // On each refresh a train runs along the track under the title, in from the left edge and off the right.
   let trainAnim = null;
+  function applyTrainMode(){
+    const m = settings.trainMode || 'auto';
+    document.body.classList.toggle('train-always', m === 'always');
+    document.body.classList.toggle('train-off', m === 'off');
+  }
   function runTrain(){
     if (trainAnim) return;
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const mode = settings.trainMode || 'auto';
+    if (mode === 'off') return;
+    if (mode === 'auto' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const hd = document.querySelector('header'), tr = $('train');
     if (!tr) return;
     const svgW = tr.querySelector('svg').getBoundingClientRect().width;
@@ -1078,13 +1093,15 @@
       const p = Math.min(1, (now - t0) / dur);
       const e = 0.5 - 0.5 * Math.cos(Math.PI * p);
       const endX = hd.clientWidth + 160;                  // re-read every frame, so resizing mid-run still goes edge to edge
-      tr.style.transform = `translateX(${startX + (endX - startX) * e}px)`;
+      tr.style.transform = tr.style.webkitTransform = `translateX(${startX + (endX - startX) * e}px)`;
       if (p < 1) { trainAnim = requestAnimationFrame(step); return; }
       hd.classList.remove('running');
       tr.style.opacity = 0; tr.style.transform = 'translateX(-2000px)'; trainAnim = null;
     };
     trainAnim = requestAnimationFrame(step);
   }
+
+  applyTrainMode();
 
   async function refresh(){
     if (busy) return; busy = true;
@@ -1140,13 +1157,14 @@
   $('settingsBtn').onclick = () => {
     $('s-base').value = settings.base; $('s-token').value = settings.token; $('s-rows').value = settings.rows;
     $('s-refresh').value = refreshSecs();
+    $('s-train').value = settings.trainMode || 'auto';
     $('s-from').value = stationLabel(NAME_FROM, AGV); $('s-to').value = stationLabel(NAME_TO, CDF);
     $('s-stn-hint').className = 's-hint'; $('s-stn-hint').textContent = 'Start typing a station name and pick it from the list (or type its 3-letter code).';
     loadStationList();
     dlg.showModal();
   };
   $('s-cancel').onclick = () => dlg.close();
-  $('s-reset').onclick = () => { $('s-base').value = DEFAULTS.base; $('s-token').value = ''; $('s-rows').value = DEFAULTS.rows; $('s-refresh').value = DEFAULTS.refreshSecs;
+  $('s-reset').onclick = () => { $('s-base').value = DEFAULTS.base; $('s-token').value = ''; $('s-rows').value = DEFAULTS.rows; $('s-refresh').value = DEFAULTS.refreshSecs; $('s-train').value = DEFAULTS.trainMode;
     $('s-from').value = stationLabel(DEFAULTS.fromName, DEFAULTS.fromCrs); $('s-to').value = stationLabel(DEFAULTS.toName, DEFAULTS.toCrs); };
   $('s-save').onclick = () => {
     const from = parseStation($('s-from').value), to = parseStation($('s-to').value);
@@ -1156,7 +1174,9 @@
     const changed = from.crs !== AGV || to.crs !== CDF;
     settings = { fromCrs: from.crs, fromName: from.name, toCrs: to.crs, toName: to.name, base: $('s-base').value.trim() || DEFAULTS.base, token: $('s-token').value.trim(),
                  rows: Number($('s-rows').value) || DEFAULTS.rows,
-                 refreshSecs: Math.max(10, Math.min(600, Number($('s-refresh').value) || DEFAULTS.refreshSecs)) };
+                 refreshSecs: Math.max(10, Math.min(600, Number($('s-refresh').value) || DEFAULTS.refreshSecs)),
+                 trainMode: $('s-train').value };
+    applyTrainMode();
     saveSettings(settings); dlg.close();
     applyStations(changed); startTimer(); refresh();
   };
